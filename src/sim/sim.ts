@@ -45,6 +45,12 @@ export function startRound(opts: RoundOpts): RoundInfo {
     for (let p = 0; p < opts.playerCount; p++) w.isBot[p] = opts.bots[p] ? 1 : 0;
   }
 
+  if (w.mode === MODE.ISLAND) {
+    addStock(w, 0, CHUNK_KIND.WOOD, 12);
+    addStock(w, 0, CHUNK_KIND.METAL, 4);
+    addStock(w, 0, CHUNK_KIND.COAL, 3);
+    addStock(w, 0, CHUNK_KIND.LOAM, 10);
+  }
   const gen = generate(w, teamCount);
 
   for (let t = 0; t < teamCount; t++) {
@@ -179,6 +185,7 @@ function stepFoundry(w: World, id: number): void {
  * 3), and a draw is a better outcome than an open-ended one.
  */
 function checkRoundEnd(w: World): void {
+  if (w.mode === MODE.ISLAND) return;
   const score = w.mode === MODE.MELEE ? w.kills : w.gold;
   const target = w.mode === MODE.MELEE ? w.killsToWin : w.goldToWin;
 

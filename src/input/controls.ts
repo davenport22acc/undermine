@@ -6,16 +6,8 @@ const STICK_RADIUS = 46;
 /**
  * Input for both targets, from one place.
  *
- * PRD 5.2 designs the phone scheme: a floating-origin thumb stick on the left,
- * one contextual action button on the right, and a press-and-drag radial with
- * four entries. That is the design target and it is what ships.
- *
- * Desktop is explicitly not a first-class target (PRD 2.3), but it is where the
- * game gets developed and where most people will first try a link, so it gets
- * real controls rather than the keyboard stub it started with: WASD to move, the
- * mouse to aim and dig, the wheel to zoom. The mouse feeds the aim channel of
- * the input frame, which is separate from the stick, so nothing about the touch
- * scheme changes to accommodate it.
+ * Left thumb steers. Dragging the action pad aims independently of movement.
+ * Mouse and touch share the same quantized aim channel.
  *
  * The two modes swap on whichever device the player last touched, so a laptop
  * with a touchscreen works either way.
@@ -42,9 +34,13 @@ export class Controls {
   private radialCy = 0;
   private radialSel = 0;
   private actionIds = new Set<number>();
-  private activeTouches = 0;
+  private held = new Map<number, number>();
+  private pending = 0;
+  private aimId = -1;
+  private originX = 0;
+  private originY = 0;
   private tacticalOn = false;
-  private lastTwoFinger = 0;
+
   private keys = new Set<string>();
   private mouseDown = false;
   private detach: Array<() => void> = [];
@@ -87,22 +83,18 @@ export class Controls {
     // the rotate-your-phone prompt - can react to what the player is actually
     // holding rather than to a media query's guess about the device.
     document.body.classList.toggle('using-mouse', desktop);
-    if (desktop) {
-      // Drop any half-finished touch gesture.
-      this.stickId = -1;
-      this.radialId = -1;
-      this.ui.stick.classList.remove('on');
-      this.ui.radial.classList.remove('on');
-      this.frame.dx = 0;
-      this.frame.dy = 0;
-    } else {
-      this.hasCursor = false;
-      this.frame.ax = 0;
-      this.frame.ay = 0;
-    }
+    this.releaseAll();
+    this.hasCursor = false;
   }
 
-  private releaseAll(): void {
+  releaseAll(): void {
+    this.held.clear();
+    this.pending = 0;
+    this.stickId = this.radialId = this.aimId = -1;
+    this.setAim(0, 0);
+    this.ui.stick.classList.remove('on');
+    this.ui.radial.classList.remove('on');
+    this.ui.btnB.classList.remove('down');
     this.keys.clear();
     this.actionIds.clear();
     this.mouseDown = false;
@@ -142,17 +134,18 @@ export class Controls {
 
     this.setMode(false);
     ev.preventDefault();
-    this.activeTouches++;
-    if (this.activeTouches >= 2) {
-      const now = performance.now();
-      if (now - this.lastTwoFinger > 400) {
-        this.lastTwoFinger = now;
-        this.tacticalOn = !this.tacticalOn;
-        this.onTactical(this.tacticalOn);
-      }
+    if ((ev.target as HTMLElement).id === 'jump' || (ev.target as HTMLElement).id === 'throw') {
+      const button = (ev.target as HTMLElement).id === 'jump' ? BTN.JUMP : BTN.THROW;
+      this.held.set(ev.pointerId, button);
+      this.pending |= button;
+      return;
     }
-
     if (this.isAction(ev)) {
+      if (this.aimId !== -1) return;
+      this.aimId = ev.pointerId;
+      this.originX = ev.clientX;
+      this.originY = ev.clientY;
+      this.pending |= BTN.ACTION;
       this.actionIds.add(ev.pointerId);
       this.ui.btnA.classList.add('down');
       return;
@@ -190,6 +183,13 @@ export class Controls {
       return;
     }
 
+    if (ev.pointerId === this.aimId) {
+      const x = ev.clientX - this.originX;
+      const y = ev.clientY - this.originY;
+      if (Math.hypot(x, y) < 9) this.setAim(0, 0);
+      else this.setAim(x, y);
+      return;
+    }
     if (ev.pointerId === this.stickId) {
       let dx = ev.clientX - this.stickOx;
       let dy = ev.clientY - this.stickOy;
@@ -228,7 +228,14 @@ export class Controls {
       if (ev.button === 0) this.mouseDown = false;
       return;
     }
-    this.activeTouches = Math.max(0, this.activeTouches - 1);
+    const button = this.held.get(ev.pointerId);
+    this.held.delete(ev.pointerId);
+    if (ev.type === 'pointercancel' && button) this.pending &= ~button;
+    if (ev.pointerId === this.aimId) {
+      this.aimId = -1;
+      this.setAim(0, 0);
+      if (ev.type === 'pointercancel') this.pending &= ~BTN.ACTION;
+    }
     if (ev.pointerId === this.stickId) {
       this.stickId = -1;
       this.frame.dx = 0;
@@ -244,7 +251,7 @@ export class Controls {
       this.radialId = -1;
       this.ui.radial.classList.remove('on');
       this.ui.btnB.classList.remove('down');
-      this.selectTool(this.radialSel);
+      if (ev.type !== 'pointercancel') this.selectTool(this.radialSel);
     }
   }
 
@@ -288,8 +295,7 @@ export class Controls {
       if (k === 'e') this.selectTool((this.frame.sel + 1) % TOOL_COUNT);
       if (k === 'tab') {
         ev.preventDefault();
-        this.tacticalOn = !this.tacticalOn;
-        this.onTactical(this.tacticalOn);
+        this.toggleMap();
       }
       if (k === 'f') void toggleFullscreen();
       if (k === '+' || k === '=') this.onZoom(-1);
@@ -312,17 +318,25 @@ export class Controls {
 
   read(): InputFrame {
     if (this.devOverride) return this.devOverride;
-    let buttons = 0;
+    let buttons = this.pending;
+    for (const button of this.held.values()) buttons |= button;
     if (this.actionIds.size > 0 || this.mouseDown) buttons |= BTN.ACTION;
     if (this.radialId !== -1) buttons |= BTN.ALT;
     if (this.keys.has(' ')) buttons |= BTN.JUMP;
     if (this.keys.has('g') || this.keys.has('shift')) buttons |= BTN.THROW;
     this.frame.buttons = buttons;
-    if (!this.desktop) {
-      this.frame.ax = 0;
-      this.frame.ay = 0;
-    }
+
     return this.frame;
+  }
+
+  // A tap shorter than one simulation tick must still reach the relay.
+  consumed(): void {
+    this.pending = 0;
+  }
+
+  toggleMap(): void {
+    this.tacticalOn = !this.tacticalOn;
+    this.onTactical(this.tacticalOn);
   }
 
   /** Sets the aim channel from a world-space direction. */

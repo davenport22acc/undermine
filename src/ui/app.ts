@@ -1,4 +1,5 @@
 import { GOLD_TO_WIN_SOLO, MODE, MODE_NAMES } from '../data/config';
+import { islandSave, loadIsland } from '../game/island';
 import { Game } from '../game/loop';
 import { Relay, defaultRelayUrl } from '../net/client';
 import type { PlayerInfo, ServerMsg } from '../net/protocol';
@@ -101,31 +102,41 @@ export class App {
         : isTouchFirst()
           ? ''
           : '<p class="muted">On a keyboard: <b>WASD</b> move, <b>mouse</b> aims, <b>click</b> digs,' +
-            ' <b>1-4</b> pick a tool, <b>G</b> throws, <b>wheel</b> zooms, <b>Tab</b> is the map,' +
+            ' <b>1-6</b> pick a tool, <b>G</b> throws, <b>wheel</b> zooms, <b>Tab</b> is the map,' +
             ' <b>F</b> is fullscreen.</p>';
     const el = this.mount(`
-      <div class="card">
-        <h1>Undermine</h1>
-        <div class="tag">Dig, build, sabotage. One round is a coffee break.</div>
+      <div class="landing">
+        <header><h1>Undermine</h1><p>Dig deep. Build a home. Strike gold.</p></header>
+        <div class="card">
+        <button class="primary" id="island">${islandSave() ? 'Continue island' : 'Start an island'}</button>
+        <div class="tag">No timer or rivals · Saves here</div>
+        <div class="row"><button id="solo">Gold rush</button><button id="melee">Melee</button></div>
+        <details ${prefillCode || error ? 'open' : ''}><summary>Multiplayer</summary>
         <input id="name" placeholder="Nickname" maxlength="16" value="${escapeHtml(this.name)}" />
-        <button class="primary" id="solo">Play solo</button>
+
         <button id="host">Create a room</button>
         <div class="row">
           <input id="code" placeholder="ROOM CODE" maxlength="6" value="${escapeHtml(prefillCode)}"
                  autocapitalize="characters" autocomplete="off" spellcheck="false" />
           <button id="join">Join</button>
         </div>
+        </details>
         <div class="err" id="err">${escapeHtml(error)}</div>
+        ${islandSave() ? '<button id="fresh">New island</button>' : ''}
+        <details><summary>How to play</summary>
+        <p>Move on the left. Drag DIG to aim. Hold TOOL and slide to choose. Bank chunks at your flag.</p>
         ${installHint}
         <details>
           <summary class="muted">Relay server</summary>
           <input id="relay" value="${escapeHtml(defaultRelayUrl())}" />
           <div class="muted">Run <code>npm run relay</code> for a local one.</div>
         </details>
-        <p class="muted" style="margin-top:14px">${ATTRIBUTION}</p>
+        <p class="muted">${ATTRIBUTION}</p>
+        </details></div>
       </div>
     `);
 
+    el.classList.add('title-screen');
     const nameEl = el.querySelector<HTMLInputElement>('#name')!;
     const codeEl = el.querySelector<HTMLInputElement>('#code')!;
     const relayEl = el.querySelector<HTMLInputElement>('#relay')!;
@@ -138,6 +149,18 @@ export class App {
       if (url) localStorage.setItem('undermine.relay', url);
     };
 
+    el.querySelector('#island')!.addEventListener('click', () => {
+      try {
+        this.startSolo(MODE.ISLAND, loadIsland());
+      } catch {
+        errEl.textContent = 'Could not open this island.';
+        if (confirm('Replace the unreadable save with a new island?')) this.startSolo(MODE.ISLAND);
+      }
+    });
+    el.querySelector('#fresh')?.addEventListener('click', () => {
+      if (confirm('Replace your saved island when the new island saves?')) this.startSolo(MODE.ISLAND);
+    });
+    el.querySelector('#melee')!.addEventListener('click', () => this.startSolo(MODE.MELEE));
     el.querySelector('#solo')!.addEventListener('click', () => {
       persist();
       this.startSolo();
@@ -337,17 +360,19 @@ export class App {
    * link is tap the single-player button to see what the game is. Dropping them
    * alone onto an island answers that question badly.
    */
-  private startSolo(): void {
+  private startSolo(mode: number = MODE.GOLD, saved?: import('../sim/world').World): void {
+    const island = mode === MODE.ISLAND;
     this.relay?.close();
     this.relay = null;
     this.launch({
       seed: (Math.random() * 0x7fffffff) | 0,
       you: 0,
-      playerCount: 4,
-      teamCount: 2,
+      playerCount: island ? 1 : 4,
+      teamCount: island ? 1 : 2,
       goldToWin: GOLD_TO_WIN_SOLO,
-      mode: this.mode,
-      bots: [false, true, true, true],
+      mode,
+      saved,
+      bots: island ? [false] : [false, true, true, true],
       relay: null,
       isHost: true,
       onExit: () => this.showMenu(''),

@@ -14,6 +14,20 @@ therefore answered provisionally — change it in `index.html`, `vite.config.ts`
 
 ---
 
+## Playing on a phone
+
+Choose **Start an island** for a solo world without a time limit. You start with
+wood, metal, coal and loam. Try placing a foundry on level ground, then mine
+ore and coal and bring them back to the flag. **Gold rush** and **Melee**
+start competitive rounds with bots.
+
+- Move with your left thumb. Hold DIG and drag your right thumb to aim independently.
+- Hold TOOL, slide to one of six tools, then release to select it.
+- Tap JUMP or THROW for direct actions. Tap Map to switch camera distance.
+- Pause saves your island locally. The game also saves every 45 seconds of play
+  and when the page becomes hidden. Check the pause message before leaving.
+  There is one save per browser storage area. Clearing site data removes it.
+
 ## Run it
 
 ```bash
@@ -53,7 +67,7 @@ It plays properly with a mouse and keyboard, not just as a development stopgap:
 | `WASD` / arrows | Move, climb, swim, ride the elevator |
 | Mouse | Aim. The shovel digs where the crosshair is, not where the legs are going |
 | Left click | Use the selected tool |
-| `1`-`4`, `Q`/`E`, right click | Pick a tool |
+| `1`-`6`, `Q`/`E`, right click | Pick a tool |
 | `G` | Throw what you are carrying |
 | Space | Jump |
 | Wheel, `+`/`-` | Zoom |
@@ -64,11 +78,7 @@ The on-screen thumb controls hide themselves the moment you touch a mouse or a k
 come back the moment you touch the screen - so a laptop with a touchscreen works either
 way, and a phone player and a desktop player can share the same round.
 
-Aim is a separate two-byte channel in the input frame, alongside the stick rather than
-instead of it. That keeps PRD 5.2's thumb scheme intact while giving a mouse the thing a
-mouse is actually good at, and it means desktop aim travels through the relay and is
-exactly as deterministic as a phone player's stick. It also answers open question Q2 with
-"both, depending on what you are holding".
+Mouse and touch send the same two aim bytes through the relay.
 
 ---
 
@@ -78,7 +88,7 @@ exactly as deterministic as a phone player's stick. It also answers open questio
 |---|---|---|
 | M1 | Destructible material grid | Done. Earth, rock, coal, ore, gold, sand, water, granite, loose earth, structures, wood, leaves. Digging, collapse, falling material, water flow. |
 | M2 | Clonk character control | Done. Walk, jump, climb, swim, dig, chop, carry one object, throw. Health, breath, fall damage, death and respawn. All fixed-point. |
-| M3 | Touch control scheme | Done. Floating-origin stick, one contextual button, press-and-drag radial with four entries. **Not yet validated on a phone with real players - see the gate below.** Desktop mouse and keyboard also fully supported. |
+| M3 | Touch control scheme | Done. Floating-origin stick, independent aim, jump, throw, map and a six-tool radial menu. **Not yet validated on a phone with real players - see the gate below.** Desktop mouse and keyboard also fully supported. |
 | M4 | Deterministic simulation core | Done and enforced. Fixed-point Q16.16, 30 Hz, lint gate, CI hash comparison over 10 000 ticks. |
 | M5 | Online lockstep, 4 players | Done for the mechanism; verified with 2 clients against a real relay. 4-player and mobile-network testing outstanding. |
 | M6 | Lobby and matchmaking by link | Done. Room codes, shareable `?r=CODE` link, nickname only, no accounts. |
@@ -418,16 +428,14 @@ guesses until a thumb touches them:
   An earlier version had a brush narrower than the clonk, which meant a dug shaft was too
   narrow to fall into and a dug tunnel too low to walk through. Generous tunnels also
   absorb the prediction delay from ADR-002.
-- Digging follows the movement stick with no separate aim input, as PRD 5.2 proposes, and
-  the dig probe reaches up to 10 px ahead so aiming is forgiving. Whether that survives
-  contact with a real thumb is open question Q2.
+- Digging follows the movement stick until the player drags DIG. The thumb travel needed to aim still needs testing on a phone.
 
 ## Open questions from the PRD
 
 | # | Question | Status |
 |---|---|---|
 | Q1 | Ship name | Provisionally **Undermine**. Yours to confirm. |
-| Q2 | Stick-directed digging, or a separate aim gesture? | Both. Stick-directed on touch, mouse-aimed on desktop, via a separate aim channel in the input frame. The touch half is still unvalidated on a real thumb. |
+| Q2 | Stick-directed digging, or a separate aim gesture? | Both. Drag DIG or use the stick on touch, aim with the mouse on desktop, via a separate aim channel in the input frame. The touch half is still unvalidated on a real thumb. |
 | Q3 | Is 1024 × 512 the right grid? | Implemented at 1024 × 512, in `src/data/config.ts` as a single constant so it is cheap to change. Unvalidated. |
 | Q4 | Teams or free-for-all? | Both. The lobby toggles 2 teams / 4 teams / free-for-all; the simulation is parameterised. Defaults to 2. |
 | Q5 | Is the OpenClonk sprite set legible at phone size? | Not answered — no OpenClonk sprites are used yet (ADR-004). |

@@ -1,4 +1,5 @@
 import * as Fx from '../fx/fx';
+import { saveIsland } from './island';
 import { Sfx } from '../audio/audio';
 import {
   CLONK_HP,
@@ -32,6 +33,7 @@ import type { GameOverlay } from '../ui/gameui';
 import { predictLocal, type Predicted } from './predict';
 
 export interface GameOpts {
+  saved?: World;
   seed: number;
   you: number;
   playerCount: number;
@@ -113,16 +115,15 @@ export class Game {
     this.opts = opts;
     this.overlay = overlay;
 
-    const round = startRound({
+    this.world = opts.saved ?? startRound({
       seed: opts.seed,
       playerCount: opts.playerCount,
       teamCount: opts.teamCount,
       goldToWin: opts.goldToWin,
       mode: opts.mode,
       bots: opts.bots,
-    });
-    this.world = round.world;
-    this.surface = surfaceFrom(round.world);
+    }).world;
+    this.surface = surfaceFrom(this.world);
 
     this.canvas = canvas;
     this.renderer = new Renderer(canvas);
@@ -145,10 +146,18 @@ export class Game {
       id >= 0 ? Fx.floor(this.world.ents.y[id]) : GRID_H / 2,
     );
 
+    overlay.root.querySelector<HTMLButtonElement>('#mapView')!.onclick = () => this.controls.toggleMap();
+    const pause = overlay.root.querySelector<HTMLButtonElement>('#pause')!;
+    pause.hidden = !!opts.relay;
+    pause.onclick = () => this.pause();
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.sfx.unlock();
     void this.acquireWakeLock();
     this.overlay.hint(
-      'Hold DIG and lean the stick where you want to dig. Gold is a few metres down.',
+      opts.saved ? 'Welcome back to your island.' :
+        matchMedia('(pointer: coarse)').matches
+          ? 'Move on the left. Drag DIG to aim. Hold TOOL to build.'
+          : 'Aim with the mouse. Click to dig. Press 1–6 to change tools.',
       6000,
     );
   }
@@ -202,7 +211,33 @@ export class Game {
     };
   }
 
+  private paused = false;
+  private onVisibility = () => {
+    if (document.hidden) this.pause();
+  };
+
+  private pause(): void {
+    if (this.paused || this.resultShown || this.opts.relay) return;
+    this.paused = true;
+    this.controls.releaseAll();
+    const island = this.world.mode === MODE.ISLAND;
+    const saved = island && saveIsland(this.world);
+    const card = this.overlay.showBanner(`
+      <h1>Paused</h1>
+      <p>${island ? (saved ? 'Island saved on this device.' : 'Save failed. Leaving will lose changes.') : 'Leaving ends this round.'}</p>
+      <button class="primary" id="resume">Resume</button>
+      <button id="leave">Back to menu</button>`);
+    card.querySelector<HTMLButtonElement>('#resume')!.onclick = () => {
+      this.controls.releaseAll();
+      this.overlay.hideBanner();
+      this.last = performance.now();
+      this.paused = false;
+    };
+    card.querySelector<HTMLButtonElement>('#leave')!.onclick = this.opts.onExit;
+  }
+
   stop(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
     this.running = false;
     cancelAnimationFrame(this.raf);
     this.controls.destroy();
@@ -263,6 +298,7 @@ export class Game {
   // --- frame ---------------------------------------------------------------
 
   private frame(now: number): void {
+    if (this.paused) return;
     const dtMs = Math.min(now - this.last, 250);
     this.last = now;
     const dt = dtMs / 1000;
@@ -300,6 +336,9 @@ export class Game {
       for (const inputs of this.lockstep.pump(dtMs, local, this.world.tick)) {
         this.renderer.capturePrev(this.world);
         tickWorld(this.world, inputs);
+        if (this.world.mode === MODE.ISLAND && this.world.tick % (TICK_HZ * 45) === 0) {
+          if (!saveIsland(this.world)) this.overlay.hint('Island save failed. Check device storage.', 3500);
+        }
         this.drainEvents();
         if (this.opts.relay && this.world.tick % HASH_PERIOD === 0) {
           this.opts.relay.send({
@@ -312,6 +351,7 @@ export class Game {
       }
     }
 
+    if (this.lockstep.sentLocal) this.controls.consumed();
     const localEnt = this.world.playerEnt[this.opts.you];
     if (!this.lockstep.solo && !this.desyncPaused) {
       const latencyTicks = Math.ceil(this.rttMs / TICK_MS) + this.lockstep.buffered;
@@ -347,7 +387,17 @@ export class Game {
    * deterministic as a phone player's stick.
    */
   private updateAim(): void {
-    if (!this.controls.desktop || !this.controls.hasCursor) {
+    if (!this.controls.desktop) {
+      const { ax, ay } = this.controls.frame;
+      const player = this.world.playerEnt[this.opts.you];
+      this.showAim = player >= 0 && (ax !== 0 || ay !== 0);
+      if (this.showAim) {
+        this.aimWorldX = Fx.floor(this.world.ents.x[player]) + ax * 0.25;
+        this.aimWorldY = Fx.floor(this.world.ents.y[player]) + ay * 0.25;
+      }
+      return;
+    }
+    if (!this.controls.hasCursor) {
       this.aimWorldX = 0;
       this.aimWorldY = 0;
       this.showAim = false;
@@ -428,14 +478,17 @@ export class Game {
       const team = w.playerTeam[this.opts.you];
       const id = w.playerEnt[this.opts.you];
       const carry = id >= 0 && w.ents.carry[id] >= 0 ? w.ents.item[w.ents.carry[id]] : -1;
-      this.overlay.setTimer(ticksRemaining(w) / TICK_HZ);
-      const melee = w.mode === MODE.MELEE;
-      this.overlay.setScores(
-        melee ? w.kills : w.gold,
-        w.teamCount,
-        melee ? w.killsToWin : w.goldToWin,
-        melee,
-      );
+      if (w.mode === MODE.ISLAND) this.overlay.setIsland(w.gold[team]);
+      else {
+        this.overlay.setTimer(ticksRemaining(w) / TICK_HZ);
+        const melee = w.mode === MODE.MELEE;
+        this.overlay.setScores(
+          melee ? w.kills : w.gold,
+          w.teamCount,
+          melee ? w.killsToWin : w.goldToWin,
+          melee,
+        );
+      }
       this.overlay.setStock(w.stock, team);
       this.overlay.setVitals(
         TEAM_COLORS[team] ?? '#d8453f',

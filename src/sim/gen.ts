@@ -1,5 +1,5 @@
 import * as Fx from '../fx/fx';
-import { BEDROCK_ROWS, GRID_H, GRID_W, LAND_LEVEL, SEA_LEVEL } from '../data/config';
+import { BEDROCK_ROWS, GRID_H, GRID_W, LAND_LEVEL, MODE, SEA_LEVEL } from '../data/config';
 import { MAT, SOLID } from '../data/materials';
 
 /** Materials a vein must not overwrite. */
@@ -541,14 +541,17 @@ function findSpawn(w: World, surface: Int32Array, targetX: number): Spawn {
 /** Levels the ground and clears the air above a spawn so nobody starts buried. */
 function prepareSpawn(w: World, surface: Int32Array, sp: Spawn): void {
   const mat = w.mat;
-  for (let x = sp.x - 26; x <= sp.x + 26; x++) {
+  // Give the island workshop and both starter trees a continuous foundation.
+  const island = w.mode === MODE.ISLAND;
+  const radius = island ? 40 : 26;
+  for (let x = sp.x - radius; x <= sp.x + radius; x++) {
     if (x < 1 || x >= GRID_W - 1) continue;
-    for (let y = sp.y - 30; y < sp.y; y++) {
+    for (let y = island ? 0 : sp.y - 30; y < sp.y; y++) {
       if (y < 0) continue;
       mat[y * GRID_W + x] = MAT.SKY;
     }
     for (let y = sp.y; y < sp.y + 8; y++) {
-      if (mat[y * GRID_W + x] === MAT.SKY || mat[y * GRID_W + x] === MAT.WATER) {
+      if (island || mat[y * GRID_W + x] === MAT.SKY || mat[y * GRID_W + x] === MAT.WATER) {
         mat[y * GRID_W + x] = MAT.EARTH;
       }
     }

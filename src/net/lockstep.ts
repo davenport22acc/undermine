@@ -23,6 +23,7 @@ const RESYNC_BACKLOG = 900;
 
 export class Lockstep {
   readonly solo: boolean;
+  sentLocal = false;
   waiting = false;
   buffered = 0;
   stalls = 0;
@@ -118,6 +119,7 @@ export class Lockstep {
 
     const out: InputFrame[][] = [];
 
+    this.sentLocal = scheduled > 0;
     if (this.solo) {
       for (let i = 0; i < scheduled; i++) {
         copyInput(local, this.soloInputs[0]);

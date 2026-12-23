@@ -1,7 +1,7 @@
 import { CHUNK_NAMES, CHUNK_SHORT } from '../data/materials';
 
 /** Single-glyph stand-ins for the carried chunk, matching the atlas colours. */
-const CHUNK_ICONS = ['⬛', '🟫', '🟨', '⬜', '🪵'];
+const CHUNK_ICONS = ['Co', 'Or', 'Au', 'Me', 'Wd', 'Lo'];
 import { TEAM_COLORS } from '../render/atlas';
 import { TOOL } from '../sim/input';
 
@@ -10,12 +10,12 @@ export const RADIAL_BOX = 300;
 export const RADIAL_RADIUS = 118;
 
 export const TOOL_META = [
-  { icon: '⛏', label: 'Dig', tool: TOOL.SHOVEL },
-  { icon: '🧱', label: 'Loam', tool: TOOL.LOAM },
-  { icon: '🧨', label: 'Blast', tool: TOOL.DYNAMITE },
-  { icon: '🏠', label: 'Foundry', tool: TOOL.FOUNDRY },
-  { icon: '🛗', label: 'Lift', tool: TOOL.ELEVATOR },
-  { icon: '🛒', label: 'Lorry', tool: TOOL.LORRY },
+  { icon: 'M4 1h6v3H8v5h3v4l-3 2H6l-3-2V9h3V4H4z', label: 'Dig', tool: TOOL.SHOVEL },
+  { icon: 'M1 3h7v4H1zM9 3h6v4H9zM1 8h4v4H1zM6 8h9v4H6z', label: 'Loam', tool: TOOL.LOAM },
+  { icon: 'M3 5h3v9H3zM7 5h3v9H7zM11 5h2v9h-2zM7 2h2v3H7zM9 1h3v2H9z', label: 'Blast', tool: TOOL.DYNAMITE },
+  { icon: 'M1 14V7l5-3v3l5-3v4h1V1h3v13h-4v-4H6v4z', label: 'Foundry', tool: TOOL.FOUNDRY },
+  { icon: 'M1 1h14v2H1zM2 3h2v12H2zM12 3h2v12h-2zM7 3h2v5H7zM5 8h6v5H5z', label: 'Lift', tool: TOOL.ELEVATOR },
+  { icon: 'M1 4h14l-2 7H3zM3 12h3v3H3zM10 12h3v3h-3z', label: 'Lorry', tool: TOOL.LORRY },
 ];
 
 /** Builds and updates the in-game overlay. Plain DOM: nothing React-shaped
@@ -71,11 +71,14 @@ export class GameOverlay {
         <div id="stick"><div id="knob"></div></div>
         <div class="btn" id="btnA">DIG</div>
         <div class="btn" id="btnB">TOOL</div>
+        <div class="btn" id="jump">JUMP</div>
+        <div class="btn" id="throw">THROW</div>
         <div id="radial"></div>
       </div>
+      <nav id="field"><button id="mapView">Map</button><button id="pause">Pause</button></nav>
       <div id="keys">
         <span><b>WASD</b> move</span><span><b>Mouse</b> aim</span>
-        <span><b>Click</b> use</span><span><b>1-4</b> tool</span>
+        <span><b>Click</b> use</span><span><b>1-6</b> tool</span>
         <span><b>G</b> throw</span><span><b>Wheel</b> zoom</span>
         <span><b>Tab</b> map</span><span><b>F</b> fullscreen</span>
       </div>
@@ -107,7 +110,7 @@ export class GameOverlay {
     for (let i = 0; i < TOOL_META.length; i++) {
       const s = document.createElement('div');
       s.className = 'slice';
-      s.innerHTML = `<span class="ico">${TOOL_META[i].icon}</span>${TOOL_META[i].label}`;
+      s.innerHTML = `<svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor"><path d="${TOOL_META[i].icon}"/></svg>${TOOL_META[i].label}`;
       // An arc from below-left to above-right of the button that opens it,
       // spaced so six slices sit side by side without overlapping. Selection is
       // by nearest slice, so the geometry only has to be reachable by one thumb
@@ -118,6 +121,11 @@ export class GameOverlay {
       this.radial.appendChild(s);
       this.slices.push(s);
     }
+  }
+
+  setIsland(gold: number): void {
+    this.timer.textContent = 'Island';
+    this.scores.textContent = gold + ' gold';
   }
 
   setTimer(seconds: number): void {

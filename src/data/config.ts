@@ -82,6 +82,7 @@ export const HASH_PERIOD = 30;
 export const MODE = {
   GOLD: 0,
   MELEE: 1,
+  ISLAND: 2,
 } as const;
 
 export const MODE_NAMES = ['Gold Rush', 'Melee'];

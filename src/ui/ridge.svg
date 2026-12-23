@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" shape-rendering="crispEdges">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#253450"/><stop offset=".37" stop-color="#ae6062"/><stop offset=".64" stop-color="#ffc46c"/><stop offset="1" stop-color="#522f42"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffdf81"/><stop offset="1" stop-color="#ffa645" stop-opacity="0"/></radialGradient>
+ <path id="pine" d="M0 0v-8h-7l5-8h-3l4-7h-2l4-9 4 9H3l4 7H4l5 8H2v8Z"/>
+ <g id="grove"><use href="#pine"/><use href="#pine" transform="translate(9 1) scale(.7)"/><use href="#pine" x="16" y="-3"/><use href="#pine" transform="translate(27 4) scale(1.3)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h480v240H0z"/>
+<circle cx="165" cy="122" r="95" fill="url(#glow)"/><circle cx="165" cy="122" r="22" fill="#fff3ac"/>
+<path fill="#fcb17e" opacity=".55" d="M0 93h52v-4h30v5h23v3H0zM190 82h31v-4h31v-2h32v5h58v3H190zM97 111h46v-2h25v4H97z"/>
+<path fill="#895566" d="M0 128l48-32 31 26 20-8 42 32 54-19 38-42 17 10 17-11 38 39 70-26 105 27v116H0z"/>
+<path fill="#483e56" d="M0 108l73 45 39-12 44 26 60-23 23 5 54-31 45 15 67-35 75 29v113H0z"/>
+<g fill="#302d43"><use href="#grove" x="20" y="156"/><use href="#grove" x="211" y="169"/><use href="#grove" x="238" y="163"/><use href="#grove" x="273" y="155"/></g>
+<path fill="#211e31" d="M0 145l80 20h60v6h21v27h14v8h21v-13h12v-15l95-27 177 4v85H0z"/>
+<path fill="#bf7549" d="M0 141l80 20h60v6h21v4h-21v-6H80L0 145zM161 175h47v3h-47z"/>
+<g fill="#211e31"><use href="#grove" x="2" y="149"/><use href="#pine" x="58" y="158"/>
+<path d="M69 162v-19h-5l20-15 19 15h-5v19zM92 127h5v15h-5zM110 162l7-47h6l-7 47h-6m27 0-9-47h5l10 47zM110 113h31v5h-31zM116 132h22v4h-22zM113 149h27v4h-27z"/>
+<path d="M123 114V95h2v19zM147 163h15v-7h-15zM150 123h1v32h-1zM136 116l16 7v2l-16-6z"/></g>
+<path fill="#e34e38" d="M125 95h9v2h9l-4 3 4 3h-10v-2h-8z"/>
+<path fill="#ffcd69" d="M74 146h6v7h-6zM86 147h6v14h-6zM148 154h5v5h-5zM119 178h3v3h-3zM124 183h5v3h-5zM114 187h5v3h-5z"/>
+<path stroke="#fdd696" stroke-width="1" opacity=".5" d="M38 31h2m29 15h1m83-24h2m4 8h1m91 13h2m-30-20h1m-118 6h1m-92 32h2"/>
+</svg>

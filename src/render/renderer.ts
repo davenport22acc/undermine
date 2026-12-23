@@ -4,6 +4,7 @@ import {
   ELEVATOR_LEN,
   FLAG_RADIUS,
   FUSE_TICKS,
+  TICK_HZ,
   GRID_H,
   GRID_W,
   MAX_ENTITIES,
@@ -389,7 +390,7 @@ export class Renderer {
     this.terrain.sync(w);
     this.collectLights(w, focusX, focusY);
     this.post.begin(this.canvas.width, this.canvas.height);
-    this.terrain.draw(camX, camY, this.camera.viewW, this.camera.viewH, this.time, this.lights);
+    this.terrain.draw(camX, camY, this.camera.viewW, this.camera.viewH, (w.tick + view.alpha) / TICK_HZ, this.lights);
 
     this.batch.begin();
     this.drawTufts();

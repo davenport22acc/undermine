@@ -2,12 +2,7 @@
  * One player's input for one tick. Six bytes on the wire, which is exactly the
  * budget PRD 6.4 assumed.
  *
- * The aim channel is separate from the stick on purpose. On a phone there is
- * only a thumb, so digging follows the movement stick (PRD 5.2). On a desktop
- * there is a mouse, and a mouse is a far better aiming device than a stick, so
- * it gets its own two bytes rather than fighting movement for the same ones.
- * Both travel through the relay identically, so a phone player and a desktop
- * player can share a round without the simulation caring which is which.
+ * Right-thumb drag and mouse both aim independently of movement.
  */
 export interface InputFrame {
   /** Stick, -64..64. */
