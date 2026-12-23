@@ -1,3 +1,4 @@
+import { equipped, GEAR } from './forge';
 import * as Fx from '../fx/fx';
 import {
   BLAST_HURT_RADIUS,
@@ -91,7 +92,7 @@ export function explode(w: World, cx: number, cy: number, team: number): void {
     const dist = Fx.ilen(ex - cx, ey - cy);
     if (dist > BLAST_HURT_RADIUS) continue;
 
-    if (kind === EK.FOUNDRY || kind === EK.ELEVATOR) {
+    if (kind === EK.FOUNDRY || kind === EK.ELEVATOR || kind === EK.DEPOT || kind === EK.PUMP || kind === EK.TOWER) {
       if (dist <= r) wreck(w, i);
       continue;
     }
@@ -167,6 +168,9 @@ export function wreck(w: World, id: number): void {
 export function hurt(w: World, id: number, amount: number, byTeam: number): void {
   const e = w.ents;
   if (e.kind[id] !== EK.CLONK || amount <= 0) return;
+  if (byTeam < w.teamCount && equipped(w, e.team[id], GEAR.ARMOR)) {
+    amount = Math.max(1, amount - (amount >> 2));
+  }
   e.hp[id] -= amount;
   pushEvent(w, EV.HURT, Fx.floor(e.x[id]), Fx.floor(e.y[id]), amount, e.team[id]);
   if (e.hp[id] > 0) return;

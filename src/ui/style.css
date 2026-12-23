@@ -582,44 +582,6 @@ body.using-mouse #rotate {
 .screen { touch-action: pan-y; align-items: safe center; }
 .screen > .card { margin-block: auto; }
 #controls { touch-action: none; }
-.title-screen {
-  background: #232137 url('./ridge.svg') center / cover no-repeat;
-  -webkit-overflow-scrolling: touch;
-}
-.landing {
-  margin: auto;
-  width: min(940px,100%);
-  display: grid;
-  grid-template-columns: 1fr minmax(270px, 38%);
-  align-items: center;
-  gap: 5vw;
-}
-.landing header { text-align: center; transform: translateY(-20vh); }
-.landing h1 {
-  font: 900 clamp(32px,6.6vw,80px)/1 Georgia,serif;
-  letter-spacing: -.055em;
-  color: #ffe4a3;
-  text-shadow: 0 3px #a95a32,0 6px #301c27,0 8px 20px #24132d;
-}
-.landing header p { font-weight: 700; text-shadow: 0 2px 4px #271928; font-size: clamp(12px,1.7vw,17px); }
-.landing .card { background: #211e2bf5; border: 2px solid #855b47; box-shadow: inset 0 0 0 3px #171521,0 8px 0 #16152280; border-radius: 9px; }
-.landing button { border-radius: 6px; background: #393346; border-color: #655462; box-shadow: inset 0 -3px #14102144; }
-.landing .primary { background: linear-gradient(#ffda79,#ee9944); color:#381f1d; font-size:18px; border-color:#ffdf91; }
-.landing .tag { text-align:center; font-size:11px; color:#d5c2b9; }
-.landing summary { cursor:pointer; padding: 11px 0; border-top: 1px solid #ffffff24; }
-.landing input { font-size:16px; }
-.err:empty { display:none; }
-@media (orientation:portrait) {
-  .landing { grid-template-columns:1fr; max-width:370px; gap:0; }
-  .landing header { transform:none; }
-  .landing h1 { font-size: min(14vw,62px); }
-  .title-screen { background-position: 30% center; }
-}
-@media (max-height:430px) {
-  .landing .card { padding: 13px; }
-  .landing button { padding: 9px 5px; }
-  .landing .tag { margin-bottom:10px; }
-}
 #field {
   position:absolute; top:calc(5px + var(--safe-t)); right:calc(8px + var(--safe-r));
   display:flex; gap:5px; pointer-events:auto;
@@ -628,10 +590,6 @@ body.using-mouse #rotate {
 #hud { right:calc(132px + var(--safe-r)); flex-wrap:wrap; gap:4px; }
 #stock { gap:6px; }
 #hint { top:calc(58px + var(--safe-t)); bottom:auto; width:max-content; max-width:65vw; border-radius:9px; }
-.btn, .slice { background:#151625b8; color:#ffedc5; border-color:#ffd18694; box-shadow:inset 0 -4px #0e0b1c55; }
-#btnA { background:#562f1ee0; border:3px solid #f6b958; bottom:calc(34px + var(--safe-b)); }
-#btnA.down,.btn:active { background:#a36232; }
-#btnB { bottom:calc(59px + var(--safe-b)); }
 #jump,#throw { width:54px;height:54px;font-size:10px;bottom:calc(136px + var(--safe-b)); }
 #jump { right:calc(30px + var(--safe-r)); }
 #throw { right:calc(96px + var(--safe-r)); }
@@ -646,3 +604,29 @@ body.using-mouse #rotate {
   #hint { font-size:11px; }
 }
 #controls:has(#radial.on) :is(#jump, #throw) { visibility: hidden; }
+
+#hud { right: calc(190px + var(--safe-r)); }
+#btnB { bottom: calc(58px + var(--safe-b)); }
+.btn { text-shadow: 0 1px 3px #21170d; }
+#banner { overflow-y:auto; align-items:safe center; touch-action:pan-y; padding: 8px max(12px,var(--safe-r)) 8px max(12px,var(--safe-l)); }
+#bannerCard { margin-block:auto; }
+#bannerCard:has(.crewPanel) { width:min(660px,100%); padding:12px; }
+.crewPanel .row button { min-width: 0; }
+.crewPanel h2, .crewPanel p { margin:0 0 6px; }
+.crewPanel p, .crewPanel [role=status] { color:var(--gold); font-size:12px; }
+.crewPanel .row { align-items:center; }
+.crewPanel button, .crewPanel select { margin:0 0 5px; padding:5px 8px; min-height:44px; font-size:14px; line-height:1.15; }
+.crewPanel small { display:block; font-size:12px; font-weight:450; }
+.crewGrid { display:grid; grid-template-columns:1fr 1.15fr; gap:16px; }
+.crewGrid section > strong { display:block; margin-bottom:5px; }
+.miner { display:grid; grid-template-columns:1.2fr 1fr; gap:7px; align-items:center; text-align:center; }
+.miner select { width:100%; color:var(--ink); background:var(--panel-2); border:1px solid var(--line); border-radius:9px; font-size:16px; }
+.miner .primary:disabled { opacity:1; }
+.crewPanel [role=status] { margin-top:5px; }
+@media (max-height:440px) {
+  .screen > .card { padding:12px; }
+  .screen > .card :is(input,button) { padding:7px; margin-bottom:5px; min-height:44px; }
+  .screen > .card input { font-size:16px; }
+  .screen > .card .tag { margin-bottom:6px; }
+  .crewPanel h2 { font-size:18px; }
+}

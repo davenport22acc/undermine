@@ -1,3 +1,4 @@
+import { nearestBank } from './settlement';
 import * as Fx from '../fx/fx';
 import {
   FLAG_RADIUS,
@@ -51,8 +52,8 @@ export function stepLorry(w: World, id: number): void {
   // so it reads as unloading rather than teleporting.
   if ((w.tick & 7) !== 0) return;
   for (let t = 0; t < w.teamCount; t++) {
-    const flag = w.teamFlag[t];
-    if (flag < 0 || e.kind[flag] !== EK.FLAG) continue;
+    const flag = nearestBank(w, t, Fx.floor(e.x[id]), Fx.floor(e.y[id]));
+    if (flag < 0 || (e.kind[flag] !== EK.FLAG && e.kind[flag] !== EK.DEPOT)) continue;
     const dx = Fx.floor(e.x[id]) - Fx.floor(e.x[flag]);
     const dy = Fx.floor(e.y[id]) - Fx.floor(e.y[flag]);
     if (Fx.ilen(dx, dy) > FLAG_RADIUS) continue;

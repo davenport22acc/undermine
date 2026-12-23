@@ -27,7 +27,7 @@ export const TEAM_COLORS_RGB: readonly number[][] = [
 export const S = 3;
 export const ATLAS_SIZE = 1024;
 const CELL = 96;
-const COLS = ATLAS_SIZE / CELL;
+const COLS = Math.floor(ATLAS_SIZE / CELL);
 
 /** Clonk animation frames, in the order the renderer indexes them. */
 export const CF = {
@@ -531,6 +531,48 @@ function shade(hex: string, f: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
+function drawWorks(g: CanvasRenderingContext2D, ox: number, oy: number, type: string): Rect {
+  const block = (x: number, y: number, w: number, h: number, color: string) =>
+    px(g, color, ox + x * 3, oy + (24 - y - h) * 3, w * 3, h * 3);
+  const wood = '#975236', gold = '#ffcb63', steel = '#8fa4af';
+  block(2, 0, 16, 2, OUTLINE);
+  block(3, 1, 14, 1, steel);
+  if (type === 'pump') {
+    block(4, 2, 9, 8, OUTLINE);
+    block(5, 2, 7, 7, '#397581');
+    block(6, 3, 2, 5, '#67c7c7');
+    block(3, 9, 11, 2, steel);
+    block(8, 11, 2, 3, wood);
+    block(3, 13, 14, 1, gold);
+    block(13, 6, 5, 2, steel);
+    block(16, 4, 2, 3, steel);
+  } else if (type === 'tower') {
+    for (const x of [4, 13]) {
+      block(x, 2, 3, 14, OUTLINE);
+      block(x + 1, 2, 1, 14, wood);
+    }
+    for (let j = 0; j < 8; j++) {
+      block(6 + j, 4 + j, 2, 2, wood);
+      block(6 + j, 11 - j, 2, 2, '#c6864d');
+    }
+    block(2, 14, 16, 3, OUTLINE);
+    block(2, 15, 16, 1, gold);
+    block(6, 17, 7, 4, wood);
+    block(10, 17, 10, 3, OUTLINE);
+    block(11, 19, 8, 1, steel);
+    block(17, 17, 2, 3, gold);
+  } else {
+    block(2, 2, 16, 9, OUTLINE);
+    for (let j = 0; j < 4; j++) block(3, 2 + j * 2, 14, 1, wood);
+    block(7, 2, 6, 7, OUTLINE);
+    block(8, 7, 4, 1, gold);
+    for (let j = 0; j < 5; j++) block(j * 2, 10 + j, 20 - j * 4, 1, j % 2 ? '#a34026' : '#dc7142');
+    block(3, 5, 3, 3, gold);
+    block(14, 5, 3, 3, gold);
+  }
+  return {x: ox, y: oy, w: 60, h: 72};
+}
+
 export function buildAtlas(): Atlas {
   const canvas = document.createElement('canvas');
   canvas.width = ATLAS_SIZE;
@@ -597,5 +639,9 @@ export function buildAtlas(): Atlas {
     sprites.puff = drawPuff(g, ox, oy);
   }
 
+  for (const type of ['pump', 'depot', 'tower']) {
+    const [ox, oy] = next();
+    sprites[type] = drawWorks(g, ox, oy, type);
+  }
   return { canvas, sprites };
 }

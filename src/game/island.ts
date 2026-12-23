@@ -1,4 +1,4 @@
-import { MODE } from '../data/config';
+import { MODE, MAX_PLAYERS } from '../data/config';
 import { serialize, deserialize } from '../sim/snapshot';
 import type { World } from '../sim/world';
 
@@ -27,7 +27,7 @@ export function loadIsland(): World | undefined {
   const data = islandSave();
   if (!data) return;
   const w = deserialize(Uint8Array.from(atob(data), c => c.charCodeAt(0)));
-  if (w.mode !== MODE.ISLAND || w.playerCount !== 1 || w.teamCount !== 1) {
+  if (w.mode !== MODE.ISLAND || w.playerCount < 1 || w.playerCount > MAX_PLAYERS || w.teamCount !== 1) {
     throw new Error('Invalid island');
   }
   return w;

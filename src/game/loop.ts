@@ -1,4 +1,5 @@
 import * as Fx from '../fx/fx';
+import { crewPanel } from '../ui/crew';
 import { saveIsland } from './island';
 import { Sfx } from '../audio/audio';
 import {
@@ -123,6 +124,10 @@ export class Game {
       mode: opts.mode,
       bots: opts.bots,
     }).world;
+    if (opts.saved) {
+      const manual = this.world.isBot.indexOf(0);
+      if (manual >= 0 && manual < this.world.playerCount) opts.you = manual;
+    }
     this.surface = surfaceFrom(this.world);
 
     this.canvas = canvas;
@@ -148,6 +153,9 @@ export class Game {
 
     overlay.root.querySelector<HTMLButtonElement>('#mapView')!.onclick = () => this.controls.toggleMap();
     const pause = overlay.root.querySelector<HTMLButtonElement>('#pause')!;
+    const crew = overlay.root.querySelector<HTMLButtonElement>('#crew')!;
+    crew.hidden = !!opts.relay;
+    crew.onclick = () => this.openCrew();
     pause.hidden = !!opts.relay;
     pause.onclick = () => this.pause();
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -156,7 +164,7 @@ export class Game {
     this.overlay.hint(
       opts.saved ? 'Welcome back to your island.' :
         matchMedia('(pointer: coarse)').matches
-          ? 'Move on the left. Drag DIG to aim. Hold TOOL to build.'
+          ? 'Drag DIG to aim. Hold TOOL to build. Crew manages miners.'
           : 'Aim with the mouse. Click to dig. Press 1–6 to change tools.',
       6000,
     );
@@ -211,9 +219,35 @@ export class Game {
     };
   }
 
+  private openCrew(): void {
+    if (this.paused || this.resultShown || this.opts.relay) return;
+    this.paused = true;
+    this.controls.releaseAll();
+    crewPanel(this.overlay, this.world, this.opts.you, (player, message) => {
+      if (player !== this.opts.you) {
+        this.opts.you = player;
+        this.controls.selectTool(0);
+        const id = this.world.playerEnt[player];
+        this.renderer.camera.snapTo(Fx.floor(this.world.ents.x[id]), Fx.floor(this.world.ents.y[id]));
+      }
+      if (this.world.mode === MODE.ISLAND && !saveIsland(this.world)) message = 'Island save failed. Check device storage.';
+      this.resume();
+      if (message) this.overlay.hint(message);
+    });
+  }
+
+  private resume(): void {
+    this.controls.releaseAll();
+    this.overlay.hideBanner();
+    this.last = performance.now();
+    this.paused = false;
+  }
+
   private paused = false;
   private onVisibility = () => {
-    if (document.hidden) this.pause();
+    if (!document.hidden) return;
+    if (this.paused && this.world.mode === MODE.ISLAND) saveIsland(this.world);
+    else this.pause();
   };
 
   private pause(): void {
@@ -227,12 +261,7 @@ export class Game {
       <p>${island ? (saved ? 'Island saved on this device.' : 'Save failed. Leaving will lose changes.') : 'Leaving ends this round.'}</p>
       <button class="primary" id="resume">Resume</button>
       <button id="leave">Back to menu</button>`);
-    card.querySelector<HTMLButtonElement>('#resume')!.onclick = () => {
-      this.controls.releaseAll();
-      this.overlay.hideBanner();
-      this.last = performance.now();
-      this.paused = false;
-    };
+    card.querySelector<HTMLButtonElement>('#resume')!.onclick = () => this.resume();
     card.querySelector<HTMLButtonElement>('#leave')!.onclick = this.opts.onExit;
   }
 
@@ -335,6 +364,8 @@ export class Game {
     if (!this.desyncPaused) {
       for (const inputs of this.lockstep.pump(dtMs, local, this.world.tick)) {
         this.renderer.capturePrev(this.world);
+        // The solo input pump writes slot zero. Other miners use saved orders.
+        if (this.lockstep.solo && this.opts.you !== 0) inputs[this.opts.you] = inputs[0];
         tickWorld(this.world, inputs);
         if (this.world.mode === MODE.ISLAND && this.world.tick % (TICK_HZ * 45) === 0) {
           if (!saveIsland(this.world)) this.overlay.hint('Island save failed. Check device storage.', 3500);

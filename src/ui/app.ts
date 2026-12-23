@@ -105,38 +105,31 @@ export class App {
             ' <b>1-6</b> pick a tool, <b>G</b> throws, <b>wheel</b> zooms, <b>Tab</b> is the map,' +
             ' <b>F</b> is fullscreen.</p>';
     const el = this.mount(`
-      <div class="landing">
-        <header><h1>Undermine</h1><p>Dig deep. Build a home. Strike gold.</p></header>
-        <div class="card">
-        <button class="primary" id="island">${islandSave() ? 'Continue island' : 'Start an island'}</button>
-        <div class="tag">No timer or rivals · Saves here</div>
-        <div class="row"><button id="solo">Gold rush</button><button id="melee">Melee</button></div>
-        <details ${prefillCode || error ? 'open' : ''}><summary>Multiplayer</summary>
+      <div class="card">
+        <h1>Undermine</h1>
+        <div class="tag">Dig, build, sabotage. One round is a coffee break.</div>
         <input id="name" placeholder="Nickname" maxlength="16" value="${escapeHtml(this.name)}" />
-
+        <button class="primary" id="solo">Play solo</button>
+        <div class="row"><button id="island">${islandSave() ? 'Continue island' : 'Island'}</button><button id="melee">Melee</button></div>
         <button id="host">Create a room</button>
         <div class="row">
           <input id="code" placeholder="ROOM CODE" maxlength="6" value="${escapeHtml(prefillCode)}"
                  autocapitalize="characters" autocomplete="off" spellcheck="false" />
           <button id="join">Join</button>
         </div>
-        </details>
         <div class="err" id="err">${escapeHtml(error)}</div>
         ${islandSave() ? '<button id="fresh">New island</button>' : ''}
-        <details><summary>How to play</summary>
-        <p>Move on the left. Drag DIG to aim. Hold TOOL and slide to choose. Bank chunks at your flag.</p>
+        <p class="muted">Crew lets you recruit, assign jobs and build. Hold TOOL for equipment. Select Blast and throw empty-handed to launch a charge.</p>
         ${installHint}
         <details>
           <summary class="muted">Relay server</summary>
           <input id="relay" value="${escapeHtml(defaultRelayUrl())}" />
           <div class="muted">Run <code>npm run relay</code> for a local one.</div>
         </details>
-        <p class="muted">${ATTRIBUTION}</p>
-        </details></div>
+        <p class="muted" style="margin-top:14px">${ATTRIBUTION}</p>
       </div>
     `);
 
-    el.classList.add('title-screen');
     const nameEl = el.querySelector<HTMLInputElement>('#name')!;
     const codeEl = el.querySelector<HTMLInputElement>('#code')!;
     const relayEl = el.querySelector<HTMLInputElement>('#relay')!;

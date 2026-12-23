@@ -75,7 +75,7 @@ export class GameOverlay {
         <div class="btn" id="throw">THROW</div>
         <div id="radial"></div>
       </div>
-      <nav id="field"><button id="mapView">Map</button><button id="pause">Pause</button></nav>
+      <nav id="field"><button id="crew">Crew</button><button id="mapView">Map</button><button id="pause">Pause</button></nav>
       <div id="keys">
         <span><b>WASD</b> move</span><span><b>Mouse</b> aim</span>
         <span><b>Click</b> use</span><span><b>1-6</b> tool</span>

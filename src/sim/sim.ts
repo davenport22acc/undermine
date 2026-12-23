@@ -8,6 +8,7 @@ import {
   ROUND_TICKS,
 } from '../data/config';
 import { CHUNK_KIND } from '../data/materials';
+import { ORDER, stepBuilding } from './settlement';
 import { botInput } from './bot';
 import { HH, resetClonk, stepClonk, stepItem } from './clonk';
 import { explode } from './explode';
@@ -91,7 +92,8 @@ export function tickWorld(w: World, inputs: InputFrame[]): void {
   // same frame from the same world: bots cost no bandwidth and stay in lockstep
   // for free.
   for (let p = 0; p < MAX_PLAYERS; p++) {
-    if (p < w.playerCount && w.isBot[p] === 1) botInput(w, p, w.frames[p]);
+    if (w.isBot[p] === ORDER.HOLD) copyInput(NEUTRAL, w.frames[p]);
+    else if (p < w.playerCount && w.isBot[p] !== ORDER.MANUAL) botInput(w, p, w.frames[p]);
     else copyInput(inputs[p] ?? NEUTRAL, w.frames[p]);
   }
 
@@ -107,6 +109,8 @@ export function tickWorld(w: World, inputs: InputFrame[]): void {
       else if (e.kind[i] === EK.FOUNDRY) stepFoundry(w, i);
       else if (e.kind[i] === EK.DYNAMITE) stepDynamite(w, i);
       else if (e.kind[i] === EK.LORRY) stepLorry(w, i);
+      else if (e.kind[i] === EK.TOWER || e.kind[i] === EK.DEPOT || e.kind[i] === EK.PUMP)
+        stepBuilding(w, i);
     }
 
     respawnPlayers(w);

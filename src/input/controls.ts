@@ -283,7 +283,7 @@ export class Controls {
   // --- keyboard --------------------------------------------------------------
 
   private key(ev: KeyboardEvent, down: boolean): void {
-    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target instanceof HTMLSelectElement) return;
     const k = ev.key.toLowerCase();
     if (down) this.setMode(true);
     if (down) this.keys.add(k);

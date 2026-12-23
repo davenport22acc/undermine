@@ -1,3 +1,5 @@
+import { equipped, GEAR } from './forge';
+import { nearestBank } from './settlement';
 import * as Fx from '../fx/fx';
 import {
   CLONK_H,
@@ -107,7 +109,9 @@ export function moveClonk(w: World, id: number, inp: InputFrame): void {
   // wade through a puddle without drowning.
   const headUnder = at(w, px, py - HH + 1) === MAT.WATER;
   if (headUnder) {
-    if (e.breath[id] > 0) e.breath[id]--;
+    if (e.breath[id] > 0) {
+      if ((w.tick & 1) === 0 || !equipped(w, e.team[id], GEAR.AIR)) e.breath[id]--;
+    }
     else if ((w.tick & 7) === 0) hurt(w, id, 4, 255);
   } else if (e.breath[id] < MAX_BREATH) {
     e.breath[id] += 3;
@@ -191,7 +195,9 @@ export function stepClonk(w: World, id: number, inp: InputFrame): void {
   const actionHeld = (inp.buttons & BTN.ACTION) !== 0;
   const actionEdge = actionHeld && (prevBtn & BTN.ACTION) === 0;
   const throwEdge = (inp.buttons & BTN.THROW) !== 0 && (prevBtn & BTN.THROW) === 0;
-  if (throwEdge) throwCarried(w, id, sx, sy);
+  const launch = throwEdge && inp.sel === TOOL.DYNAMITE && e.carry[id] < 0;
+  if (launch) placeDynamite(w, id, true);
+  else if (throwEdge) throwCarried(w, id, sx, sy);
 
   if (e.timer[id] > 0) e.timer[id]--;
 
@@ -209,7 +215,7 @@ export function stepClonk(w: World, id: number, inp: InputFrame): void {
   } else {
     e.aux[id] = 0;
     setFlag(w, id, EF.DIGGING, false);
-    if (actionEdge) {
+    if (actionEdge && !launch) {
       if (inp.sel === TOOL.FOUNDRY) placeFoundry(w, id);
       else if (inp.sel === TOOL.ELEVATOR) placeElevator(w, id);
       else if (inp.sel === TOOL.DYNAMITE) placeDynamite(w, id);
@@ -262,7 +268,7 @@ function dig(w: World, id: number, sx: number, sy: number, inp: InputFrame): boo
   }
 
   setFlag(w, id, EF.DIGGING, true);
-  e.aux[id] += DIG_RATE;
+  e.aux[id] += equipped(w, e.team[id], GEAR.PICKS) ? DIG_RATE * 2 : DIG_RATE;
   if (e.aux[id] < DIG_COST[tm] * DIG_MULT) return true;
   e.aux[id] = 0;
   carve(w, id, tx, ty, tm);
@@ -359,7 +365,7 @@ function placeLoam(w: World, id: number, sx: number, sy: number): void {
   pushEvent(w, EV.PLACE, cx, cy, CHUNK_KIND.LOAM, team);
 }
 
-function placeDynamite(w: World, id: number): void {
+function placeDynamite(w: World, id: number, thrown = false): void {
   const e = w.ents;
   const team = e.team[id];
   if (!canAfford(w, team, DYNAMITE_COST)) {
@@ -372,8 +378,8 @@ function placeDynamite(w: World, id: number): void {
   e.team[d] = team;
   e.x[d] = e.x[id] + e.facing[id] * Fx.of(5);
   e.y[d] = e.y[id];
-  e.vx[d] = e.facing[id] * Fx.ratio(6, 10);
-  e.vy[d] = -Fx.ratio(4, 10);
+  e.vx[d] = e.facing[id] * (thrown ? Fx.of(3) : Fx.ratio(6, 10));
+  e.vy[d] = thrown ? -Fx.of(2) : -Fx.ratio(4, 10);
   e.aux[d] = FUSE_TICKS;
   pushEvent(w, EV.FUSE, Fx.floor(e.x[d]), Fx.floor(e.y[d]), FUSE_TICKS, team);
 }
@@ -439,7 +445,7 @@ function deposit(w: World, id: number): void {
   const item = e.carry[id];
   if (item < 0) return;
   const team = e.team[id];
-  const flag = w.teamFlag[team];
+  const flag = nearestBank(w, team, Fx.floor(e.x[id]), Fx.floor(e.y[id]));
   if (flag < 0) return;
   const dx = Fx.floor(e.x[id]) - Fx.floor(e.x[flag]);
   const dy = Fx.floor(e.y[id]) - Fx.floor(e.y[flag]);

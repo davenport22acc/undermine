@@ -204,24 +204,12 @@ vec3 sky(vec2 world, vec2 screen) {
   float horizon = clamp(world.y / uSea, 0.0, 1.0);
   vec3 col = mix(vec3(0.22, 0.44, 0.78), vec3(0.76, 0.86, 0.94), pow(horizon, 0.8));
 
-  // Four-minute cycle. The moon crosses the same arc half a cycle later.
-  float phase = fract(uTime / 240.0 + 0.12);
-  float altitude = sin(phase * 6.2831853);
-  float day = smoothstep(-0.15, 0.28, altitude);
-  float dusk = 1.0 - smoothstep(0.0, 0.5, abs(altitude));
-  vec2 star = screen * vec2(uView.x / uView.y, 1.0) * 55.0;
-  float sparkle = step(0.965, hash1(ivec2(floor(star)))) *
-    (1.0 - smoothstep(0.03, 0.11, length(fract(star) - 0.5)));
-  vec3 midnight = mix(vec3(0.04, 0.065, 0.18), vec3(0.24, 0.32, 0.50), horizon);
-  col = mix(midnight + sparkle, col, day);
-  col = mix(col, vec3(1.0, 0.46, 0.20), dusk * horizon * 0.86);
-  vec2 sunScreen = vec2(fract(phase * 2.0), 0.49 - abs(altitude) * 0.39);
+  vec2 sunScreen = vec2(0.19, 0.13);
   float aspect = uView.x / max(uView.y, 1.0);
   vec2 d = (screen - sunScreen) * vec2(aspect, 1.0);
   float sd = length(d);
-  vec3 orb = mix(vec3(0.78, 0.91, 1.0), vec3(1.0, 0.95, 0.78), day);
-  col += orb * (1.0 - smoothstep(0.026, 0.042, sd));
-  col += orb * 0.22 * (1.0 - smoothstep(0.02, 0.20, sd));
+  col += vec3(1.0, 0.95, 0.78) * smoothstep(0.042, 0.026, sd);
+  col += vec3(1.0, 0.88, 0.62) * 0.22 * smoothstep(0.20, 0.02, sd);
 
   float px1 = (uCam.x * 0.06 + screen.x * uView.x * 0.06) * 0.02;
   float r1 = ridge(px1, 3.7, 1.0, 0.16, 0.72);
@@ -247,7 +235,7 @@ vec3 sky(vec2 world, vec2 screen) {
   float under = smoothstep(0.58, 0.76, near);
   col = mix(col, vec3(0.78, 0.82, 0.90), clamp(body - under, 0.0, 1.0) * 0.6 * fade);
 
-  return col * mix(vec3(0.52, 0.64, 0.86), vec3(1.0), day);
+  return col;
 }
 
 // --- material textures -----------------------------------------------------
@@ -535,11 +523,7 @@ void main() {
     col = mix(air, solid, fill);
   }
 
-  if (lit) {
-    float daylight = smoothstep(-0.15, 0.28, sin((uTime / 240.0 + 0.12) * 6.2831853));
-    float night = (1.0 - daylight) * (1.0 - smoothstep(0.0, 55.0, depth));
-    col *= mix(vec3(1.0), vec3(0.49, 0.61, 0.84), night) + lightAt(vWorld);
-  }
+  if (lit) col *= 1.0 + lightAt(vWorld);
 
   oColor = vec4(col, 1.0);
 }

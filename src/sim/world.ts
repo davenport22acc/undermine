@@ -20,6 +20,9 @@ export const EK = {
   ELEVATOR: 5,
   DYNAMITE: 6,
   LORRY: 7,
+  DEPOT: 8,
+  PUMP: 9,
+  TOWER: 10,
 } as const;
 
 export const EF = {
@@ -61,7 +64,7 @@ export interface Entities {
   vy: Int32Array;
   team: Uint8Array;
   player: Int8Array;
-  item: Uint8Array; // chunk kind for ITEM
+  item: Uint8Array; // chunk kind for ITEM, forged upgrade bits for FLAG
   carry: Int32Array; // entity id being carried, or -1
   timer: Int32Array;
   aux: Int32Array; // dig progress, foundry cycle, elevator top (Fx)
@@ -111,7 +114,7 @@ export interface World {
   killsToWin: number;
   /** Per lorry, how many chunks of each kind it holds. */
   lorryStore: Int32Array;
-  /** Players driven by the simulation itself rather than by a person. */
+  /** Controller per player. Zero is manual, one is automatic and higher values are solo crew orders. */
   isBot: Uint8Array;
   goldToWin: number;
   digRemainder: Int32Array;

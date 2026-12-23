@@ -70,7 +70,9 @@ export function placeFoundry(w: World, clonk: number): boolean {
     return false;
   }
   const cx = Fx.floor(e.x[clonk]);
-  const feet = Fx.floor(e.y[clonk]) + (CLONK_H >> 1) + 1;
+  let feet = Fx.floor(e.y[clonk]) + (CLONK_H >> 1);
+  // A fresh spawn can still be one pixel above its footing.
+  if (!SOLID[at(w, cx, feet + 1)]) feet++;
   const hw = FOUNDRY_W >> 1;
   const x0 = cx - hw;
   const x1 = cx + hw;
@@ -88,6 +90,8 @@ export function placeFoundry(w: World, clonk: number): boolean {
     return false;
   }
 
+  const id = spawn(w, EK.FOUNDRY);
+  if (id < 0) return false;
   payCost(w, team, FOUNDRY_COST);
   // Building clears any foliage standing in the hut's footprint.
   for (let y = y0; y <= y1; y++) {
@@ -95,17 +99,14 @@ export function placeFoundry(w: World, clonk: number): boolean {
       if (at(w, x, y) === MAT.LEAVES) setCell(w, x, y, MAT.SKY);
     }
   }
-  const id = spawn(w, EK.FOUNDRY);
-  if (id < 0) return false;
   e.team[id] = team;
   e.x[id] = Fx.of(cx);
   e.y[id] = Fx.of((y0 + y1) >> 1);
   e.timer[id] = 0;
-  // Structures are stamped into the grid so the existing physics and support
-  // rules treat them as terrain for free.
+  // Stamp the roof and upper frame only. Leave walk-through space on both sides.
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
-      if (y === y0 || y === y1 || x === x0 || x === x1) setCell(w, x, y, MAT.STRUCT);
+      if (y === y0 || ((x === x0 || x === x1) && y < y1 - CLONK_H)) setCell(w, x, y, MAT.STRUCT);
     }
   }
   pushEvent(w, EV.BUILD, cx, Fx.floor(e.y[id]), EK.FOUNDRY, team);

@@ -1,3 +1,4 @@
+import { nearestBank, TARGET } from './settlement';
 import * as Fx from '../fx/fx';
 import { BOT_THINK, FLAG_RADIUS, GRID_H, GRID_W, MODE } from '../data/config';
 import { CHUNK_KIND, DIGGABLE, MAT } from '../data/materials';
@@ -99,7 +100,7 @@ export function botInput(w: World, player: number, out: InputFrame): InputFrame 
   const cx = Fx.floor(e.x[id]);
   const cy = Fx.floor(e.y[id]);
   const team = e.team[id];
-  const flag = w.teamFlag[team];
+  const flag = nearestBank(w, team, Fx.floor(e.x[id]), Fx.floor(e.y[id]));
 
   // Re-plan on a slow cadence, offset per player so four bots do not all think
   // on the same tick.
@@ -109,7 +110,11 @@ export function botInput(w: World, player: number, out: InputFrame): InputFrame 
   const enemy = nearestEnemy(w, id);
   const carrying = e.carry[id] >= 0;
 
-  if (think) {
+  const assigned = TARGET[w.isBot[player]];
+  if (assigned) {
+    job = carrying ? JOB.HAUL : JOB.SEEK;
+    e.aux2[id] = job;
+  } else if (think) {
     if (w.mode === MODE.MELEE) {
       job = enemy >= 0 ? JOB.FIGHT : JOB.SEEK;
     } else if (carrying) {
@@ -139,7 +144,8 @@ export function botInput(w: World, player: number, out: InputFrame): InputFrame 
     dig = dist > FLAG_RADIUS;
   } else {
     // Look for something worth digging, nearest first.
-    let cell = findMaterial(w, cx, cy, MAT.GOLD, 150);
+    let cell = findMaterial(w, cx, cy, assigned || MAT.GOLD, 150);
+    if (assigned && cell < 0) return out;
     if (cell < 0) cell = findMaterial(w, cx, cy, MAT.COAL, 120);
     if (cell < 0) cell = findMaterial(w, cx, cy, MAT.ORE, 120);
     if (cell < 0) cell = findMaterial(w, cx, cy, MAT.WOOD, 100);
@@ -183,7 +189,7 @@ export function botInput(w: World, player: number, out: InputFrame): InputFrame 
   // Spend loam on a gap it is about to walk into, which is most of what makes
   // a bot look like it understands the terrain.
   if (
-    w.mode !== MODE.MELEE &&
+    !assigned && w.mode !== MODE.MELEE &&
     w.stock[team * 6 + CHUNK_KIND.LOAM] > 0 &&
     (e.flags[id] & EF.GROUNDED) !== 0 &&
     at(w, ahead + sign(dx) * 6, cy + 8) === MAT.SKY &&

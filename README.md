@@ -16,9 +16,9 @@ therefore answered provisionally — change it in `index.html`, `vite.config.ts`
 
 ## Playing on a phone
 
-Choose **Start an island** for a solo world without a time limit. You start with
+Choose **Island** for a solo world without a time limit. You start with
 wood, metal, coal and loam. Try placing a foundry on level ground, then mine
-ore and coal and bring them back to the flag. **Gold rush** and **Melee**
+ore and coal and bring them back to the flag. **Play solo** (Gold Rush) and **Melee**
 start competitive rounds with bots.
 
 - Move with your left thumb. Hold DIG and drag your right thumb to aim independently.
@@ -27,6 +27,29 @@ start competitive rounds with bots.
 - Pause saves your island locally. The game also saves every 45 seconds of play
   and when the page becomes hidden. Check the pause message before leaving.
   There is one save per browser storage area. Clearing site data removes it.
+
+### Crew and settlement
+
+In solo games, tap **Crew** to pause and manage the team. Tap a teammate's name to
+take control. Your previous miner holds position. Hire a miner at the flag for two
+wood, up to eight total players including rivals. Assign miners to auto, hold, wood,
+ore, coal or gold. Workers search nearby and try to return their cargo. Dig access
+routes if they get stuck.
+
+Stand on solid ground to build a depot (three wood), a pump (one metal and one
+wood) or a tower (two metal and two wood). Depots accept miners and lorries within
+the same radius as a flag. Pumps remove nearby water. Towers defend against rivals
+with a clear line of sight. Digging away the footing destroys these structures.
+
+Choose Foundry via TOOL or 4 and build on flat ground for four wood. Each foundry
+smelts an ore and a coal into metal every two seconds while supplies last.
+Open **Crew → Forge** for team upgrades. Steel picks double digging power, air
+tanks double underwater time and armor reduces combat damage. Using gold stock
+keeps your banked score. Select Blast and press THROW or G empty-handed to
+launch a live charge.
+
+Crew orders and construction in the Crew panel are local solo features.
+Online rooms still need a separate WebSocket relay.
 
 ## Run it
 

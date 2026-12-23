@@ -4,7 +4,6 @@ import {
   ELEVATOR_LEN,
   FLAG_RADIUS,
   FUSE_TICKS,
-  TICK_HZ,
   GRID_H,
   GRID_W,
   MAX_ENTITIES,
@@ -390,7 +389,7 @@ export class Renderer {
     this.terrain.sync(w);
     this.collectLights(w, focusX, focusY);
     this.post.begin(this.canvas.width, this.canvas.height);
-    this.terrain.draw(camX, camY, this.camera.viewW, this.camera.viewH, (w.tick + view.alpha) / TICK_HZ, this.lights);
+    this.terrain.draw(camX, camY, this.camera.viewW, this.camera.viewH, this.time, this.lights);
 
     this.batch.begin();
     this.drawTufts();
@@ -445,7 +444,7 @@ export class Renderer {
         if (kind === EK.FLAG) {
           this.batch.named(`flag${e.team[i]}_${wave}`, x, y, 1);
         } else if (kind === EK.FOUNDRY) {
-          this.batch.named("foundry", x, y - 4, 1);
+          this.batch.named("foundry", x, y, 1);
           // Chimney smoke while it has something to smelt.
           if ((w.tick & 7) === 0) {
             this.particles.spawn(
@@ -474,6 +473,21 @@ export class Renderer {
             platY = Fx.floor(e.y[c]) + 8;
           }
           this.batch.named("lift", x, platY, 1);
+        } else if (kind === EK.DEPOT || kind === EK.TOWER || kind === EK.PUMP) {
+          const sprite = kind === EK.DEPOT ? 'depot' : kind === EK.TOWER ? 'tower' : 'pump';
+          this.batch.named(sprite, x, y - 11, e.facing[i]);
+          const dot = this.batch.atlas.sprites.particle;
+          if (kind === EK.PUMP && e.aux[i]) {
+            for (let k = 0; k < 4; k++)
+              this.batch.pushWorld(dot, x + 7, y - 3 + (w.tick + k) % 4, 2, 1, 89, 205, 255);
+          }
+          if (kind === EK.TOWER && e.timer[i] > 39) {
+            for (let k = 0; k < 30; k++) {
+              const t = k / 30;
+              this.batch.pushWorld(dot, x + (e.aux[i] - x) * t,
+                y - 16 + (e.aux2[i] - y + 16) * t, 2, 1, 255, 215, 103);
+            }
+          }
         } else if (kind === EK.LORRY) {
           const loaded = lorryLoad(w, i) > 0 ? 1 : 0;
           this.batch.named(`lorry${loaded}`, x, y - 1, e.facing[i] < 0 ? -1 : 1);
@@ -510,6 +524,10 @@ export class Renderer {
             b = 140;
           }
           this.batch.named(`clonk${e.team[i]}_${frame}`, x, y, flip, r, g, b);
+          if (i === view.localEnt && w.playerCount > 1) {
+            for (let j = 0; j < 3; j++)
+              this.batch.pushWorld(this.batch.atlas.sprites.particle, x, y - 15 + j, 5 - j * 2, 1, 255, 222, 107);
+          }
         }
       }
     }
