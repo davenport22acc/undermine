@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: davenport22/clonk-mobile
-          ref: 0fb6ccb16cfe42d6336b48f90fd1d5696eaf0f37
+          ref: 3455f9cf3ff48c5528b5fef06365b599ee5403c3
           path: mobile
           persist-credentials: false
       - name: Build clonk-mobile
