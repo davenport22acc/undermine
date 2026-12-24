@@ -54,6 +54,24 @@ jobs:
 
       - run: npm run check:budget
 
+      # Keep the existing game at /undermine/ and publish the reviewed mobile
+      # release in an independent subdirectory with its own service worker.
+      - uses: actions/checkout@v4
+        with:
+          repository: davenport22/clonk-mobile
+          ref: 0fb6ccb16cfe42d6336b48f90fd1d5696eaf0f37
+          path: mobile
+          persist-credentials: false
+      - name: Build clonk-mobile
+        working-directory: mobile
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+          npm run check:sim
+          npx vite build --base=/undermine/clonk-mobile/
+          npm run check:budget
+          mv dist ../dist/clonk-mobile
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
