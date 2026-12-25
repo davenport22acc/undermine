@@ -24,57 +24,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The game moved to https://undermine-game.pages.dev. Pages only shows the way
+  # there; the build that used to run here is in the history of this file.
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-
-      # The same gates as CI: a determinism failure means multiplayer is broken
-      # even when the game looks fine, so it must not reach a published build.
-      - run: npm run typecheck
-      - run: npm run check:sim
-      - run: npm test
-      - run: npm run check:determinism
-
-      - name: Build
-        env:
-          # Where the deployed game looks for its relay. Set this as a
-          # repository variable once the relay is hosted; without it, online
-          # play falls back to the page's own host and fails, and solo still
-          # works.
-          VITE_RELAY_URL: ${{ vars.VITE_RELAY_URL }}
-          # Pages serves from a subpath unless a custom domain is set.
-          BASE_PATH: /${{ github.event.repository.name }}/
-        run: npx vite build --base="$BASE_PATH"
-
-      - run: npm run check:budget
-
-      # Keep the existing game at /undermine/ and publish the reviewed mobile
-      # release in an independent subdirectory with its own service worker.
-      - uses: actions/checkout@v4
-        with:
-          repository: davenport22/clonk-mobile
-          ref: 35f46c373f21200045ab613d8d7ba2c3c241eaba
-          path: mobile
-          persist-credentials: false
-      - name: Build clonk-mobile
-        working-directory: mobile
-        run: |
-          npm ci --ignore-scripts
-          npm run typecheck
-          npm run check:sim
-          npx vite build --base=/undermine/clonk-mobile/
-          npm run check:budget
-          mv dist ../dist/clonk-mobile
-
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: moved
 
   deploy:
     needs: build
